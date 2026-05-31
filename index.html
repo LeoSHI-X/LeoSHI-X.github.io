@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YFSHI - Master of Design Portfolio</title>
+    <style>
+        /* =========================================
+           基础重置与全局字体
+           ========================================= */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background-color: #030303; 
+            color: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            overflow: hidden; /* 防止底层画布滚动 */
+            cursor: crosshair; 
+        }
+
+        /* =========================================
+           透明导航栏容器
+           ========================================= */
+        header {
+            position: absolute;
+            top: 0; 
+            width: 100%;
+            height: 80px; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: transparent;
+            z-index: 100; /* 最高层级 */
+        }
+
+        .top-left-brand, .top-right-degree {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 11px;
+            letter-spacing: 1.5px;
+            color: #888;
+            text-transform: uppercase;
+            font-weight: 500;
+        }
+        .top-left-brand { left: 40px; }
+        .top-right-degree { right: 40px; }
+
+        nav { height: 100%; display: flex; align-items: center; }
+        nav ul { display: flex; list-style: none; gap: 1.5rem; align-items: center; }
+
+        nav a {
+            text-decoration: none;
+            color: #999; 
+            font-size: 13px; 
+            font-weight: 500;
+            letter-spacing: 0.8px;
+            padding: 10px 24px; 
+            border-radius: 30px; 
+            background-color: rgba(255, 255, 255, 0);
+            border: 1px solid transparent;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        nav a:hover, nav a.active {
+            color: #ffffff; 
+            background-color: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-top-color: rgba(255, 255, 255, 0.4); 
+            border-bottom-color: rgba(255, 255, 255, 0.05); 
+            box-shadow: 
+                inset 0 1px 2px rgba(255, 255, 255, 0.4), 
+                inset 0 -1px 2px rgba(0, 0, 0, 0.2),      
+                0 8px 20px rgba(0, 0, 0, 0.4);            
+            transform: translateY(-2px);
+        }
+
+        /* =========================================
+           底层画布区 (Home)
+           ========================================= */
+        #canvas-container {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            z-index: 1;
+            transition: opacity 0.8s ease;
+        }
+        canvas { width: 100%; height: 100%; }
+        
+        .tagline {
+            position: absolute; bottom: 8%; width: 100%;
+            text-align: center; pointer-events: none;
+            display: flex; flex-direction: column; gap: 8px; 
+            transition: opacity 0.8s ease;
+        }
+        .tagline .main-desc { color: #777; font-size: 0.9rem; letter-spacing: 0.5px; }
+        .tagline .university { color: #444; font-size: 0.75rem; letter-spacing: 2px; text-transform: uppercase; font-weight: 600; }
+
+        /* =========================================
+           内容视口区 (SPA 切换内容)
+           ========================================= */
+        #content-viewport {
+            position: absolute;
+            top: 100px; /* 避开导航栏 */
+            left: 50%;
+            transform: translateX(-50%);
+            width: 85vw;
+            max-width: 1200px;
+            height: calc(100vh - 140px);
+            z-index: 50;
+            overflow-y: auto; /* 允许内部滚动 */
+            padding-bottom: 50px;
+            pointer-events: none; /* 默认不拦截点击 */
+            opacity: 0;
+            transition: opacity 0.6s ease;
+        }
+
+        #content-viewport::-webkit-scrollbar { width: 4px; }
+        #content-viewport::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+
+        /* 内容板块默认隐藏 */
+        .section-content { display: none; animation: floatUp 0.8s ease forwards; pointer-events: auto; }
+        .section-content.active { display: block; }
+
+        @keyframes floatUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* =========================================
+           通用的 3D 玻璃卡片样式
+           ========================================= */
+        .glass-card {
+            background-color: rgba(20, 20, 20, 0.4);
+            backdrop-filter: blur(30px) saturate(150%);
+            -webkit-backdrop-filter: blur(30px) saturate(150%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 24px;
+            padding: 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.1);
+        }
+
+        .section-title {
+            font-size: 1.8rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-bottom: 24px;
+            color: #fff;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 16px;
+        }
+
+        /* =========================================
+           特定版块排版细节
+           ========================================= */
+        /* About 栅格 */
+        .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+        .about-text p { color: #aaa; line-height: 1.8; margin-bottom: 16px; font-size: 0.95rem; }
+        .tech-stack h4 { color: #fff; margin: 20px 0 10px 0; font-size: 0.9rem; letter-spacing: 1px; text-transform: uppercase;}
+        .tags { display: flex; flex-wrap: wrap; gap: 10px; }
+        .tag { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; color: #ccc; }
+
+        /* Research 论文排版 */
+        .paper-item { margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .paper-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .paper-en { font-size: 1.1rem; font-weight: 600; color: #fff; line-height: 1.4; margin-bottom: 6px; }
+        .paper-cn { font-size: 0.95rem; color: #888; margin-bottom: 12px; }
+        .paper-meta { display: flex; gap: 15px; font-size: 0.8rem; color: #3a86ff; font-family: monospace; }
+        .meta-tag { background: rgba(58, 134, 255, 0.1); padding: 4px 8px; border-radius: 6px; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="top-left-brand">YFSHI PORTFOLIO</div>
+        <nav>
+            <ul>
+                <li><a data-target="home" class="active">Home</a></li>
+                <li><a data-target="about">About</a></li>
+                <li><a data-target="research">Research</a></li>
+                <li><a data-target="projects">Projects</a></li>
+                <li><a data-target="cv">CV</a></li>
+            </ul>
+        </nav>
+        <div class="top-right-degree">MASTER OF DESIGN</div>
+    </header>
+
+    <div id="canvas-container">
+        <canvas id="particle-canvas"></canvas>
+        <div class="tagline">
+            <p class="main-desc">A research-driven design portfolio exploring culture, nature, data, and spatial intelligence.</p>
+            <p class="university">Beijing University of Technology</p>
+        </div>
+    </div>
+
+    <div id="content-viewport">
+        
+        <div id="about" class="section-content">
+            <div class="glass-card">
+                <h2 class="section-title">Profile & Philosophy</h2>
+                <div class="about-grid">
+                    <div class="about-text">
+                        <p>I am a Master of Design Studies candidate at Beijing University of Technology (BJUT). My research focuses on the intersection of human settlements environment design and Artificial Intelligence applications.</p>
+                        <p>By leveraging machine learning and deep learning algorithms, I aim to drive data-informed design, bridging the gap between traditional cultural heritage, spatial intelligence, and biomimetic topologies.</p>
+                    </div>
+                    <div class="tech-stack">
+                        <h4>Research Methodology</h4>
+                        <div class="tags">
+                            <span class="tag">Generative AI (GANs, LLM, Diffusion)</span>
+                            <span class="tag">Artificial Neural Networks (ANN)</span>
+                            <span class="tag">Deep Learning Algorithms</span>
+                        </div>
+                        <h4>Interaction & Tools</h4>
+                        <div class="tags">
+                            <span class="tag">Kinect Motion Capture</span>
+                            <span class="tag">Human-Machine Collaboration</span>
+                            <span class="tag">Data-Driven Design</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="research" class="section-content">
+            <div class="glass-card">
+                <h2 class="section-title">Academic Publications</h2>
+                
+                <div class="paper-item">
+                    <div class="paper-en">Biomimetic Topological Morphogenesis Design Based on Generative Adversarial Networks</div>
+                    <div class="paper-cn">《基于生成对抗网络的仿生拓扑形态发生设计》</div>
+                    <div class="paper-meta">
+                        <span class="meta-tag">Scientific Reports (Nature)</span>
+                        <span class="meta-tag">SCIE, JCR/Q1, IF=3.9</span>
+                        <span class="meta-tag">Student 1st Author</span>
+                    </div>
+                </div>
+
+                <div class="paper-item">
+                    <div class="paper-en">Emotion Recognition Method Research Based on Artificial Neural Network and Kinect Motion Capture</div>
+                    <div class="paper-cn">《基于人工神经网络与Kinect动作捕捉的情绪识别方法研究》</div>
+                    <div class="paper-meta">
+                        <span class="meta-tag">IEEE Trans. on Human-Machine Systems</span>
+                        <span class="meta-tag">SCIE, JCR/Q2, IF=4.4</span>
+                        <span class="meta-tag">Student 1st Author</span>
+                    </div>
+                </div>
+
+                <div class="paper-item">
+                    <div class="paper-en">AI-Driven Digital Activation and Design Innovation of Intangible Cultural Heritage</div>
+                    <div class="paper-cn">《人工智能驱动的非物质文化遗产数字活化与设计创新》</div>
+                    <div class="paper-meta">
+                        <span class="meta-tag">Humanities & Social Sciences Comms (Nature)</span>
+                        <span class="meta-tag">SSCI/AHCI, JCR/Q1, IF=3.6</span>
+                        <span class="meta-tag">Student 1st Author</span>
+                    </div>
+                </div>
+
+                <div class="paper-item">
+                    <div class="paper-en">Human-Machine Collaborative Digital Innovation Method of Peking Opera Facial Masks Based on Generative Adversarial Networks</div>
+                    <div class="paper-cn">《基于生成对抗网络的人机协同京剧脸谱数字创新方法研究》</div>
+                    <div class="paper-meta">
+                        <span class="meta-tag">Heritage Science (Nature)</span>
+                        <span class="meta-tag">SCIE, JCR/Q1, IF=3.9</span>
+                        <span class="meta-tag">Co-1st Author</span>
+                    </div>
+                </div>
+
+                <div class="paper-item">
+                    <div class="paper-en">Biomimetic Building Section Generation and Ventilation Performance Optimization Based on Human-Machine Collaboration</div>
+                    <div class="paper-cn">《基于人工协同的仿生建筑剖面生成与通风性能优化研究》</div>
+                    <div class="paper-meta">
+                        <span class="meta-tag">Building and Environment (Elsevier)</span>
+                        <span class="meta-tag">SCIE, JCR/Q1, IF=7.6</span>
+                        <span class="meta-tag">Student 1st Author</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div id="projects" class="section-content">
+            <div class="glass-card">
+                <h2 class="section-title">Selected Design Works & Awards</h2>
+                <div class="about-grid">
+                    <div>
+                        <div class="paper-item">
+                            <div class="paper-en">City Micro-Nest</div>
+                            <div class="paper-cn">《城市微巢》- National 1st Prize</div>
+                            <p style="color:#888; font-size:0.85rem; margin-top:5px;">2025 10th Huacan Award / Cross-Strait New Design</p>
+                        </div>
+                        <div class="paper-item">
+                            <div class="paper-en">Breathing Umbrella</div>
+                            <div class="paper-cn">《呼吸之伞》- National 1st Prize</div>
+                            <p style="color:#888; font-size:0.85rem; margin-top:5px;">2025 Huayun Award / National Digital Innovation</p>
+                        </div>
+                        <div class="paper-item">
+                            <div class="paper-en">Lithium Ideal (Li Xiang)</div>
+                            <div class="paper-cn">《锂想》- National Bronze Prize</div>
+                            <p style="color:#888; font-size:0.85rem; margin-top:5px;">2025 11th Human Settlements Environment Design Award</p>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 style="color:#fff; margin-bottom:15px; font-size:1rem;">Practical Research</h4>
+                        <ul style="color:#aaa; font-size:0.9rem; line-height:1.8; padding-left:15px;">
+                            <li>Tiananmen Square Layout Design for the 80th Anniversary of the Victory of the Anti-Fascist War (2025)</li>
+                            <li>Wenyu River Park Phase II Design - Beijing's First Carbon Neutral Theme Park (2025)</li>
+                            <li>14th National Art Exhibition Beijing Planning & Design (2024)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="cv" class="section-content">
+            <div class="glass-card">
+                <h2 class="section-title">Curriculum Vitae</h2>
+                <div class="about-grid">
+                    <div>
+                        <h4 style="color:#fff; margin-bottom:15px; font-size:1rem;">Education</h4>
+                        <p style="color:#aaa; font-size:0.9rem; margin-bottom:5px;"><strong>Beijing University of Technology</strong></p>
+                        <p style="color:#888; font-size:0.85rem; margin-bottom:15px;">Master of Design Studies (2024 - 2027)</p>
+                        <p style="color:#aaa; font-size:0.9rem; margin-bottom:5px;"><strong>Beijing University of Technology</strong></p>
+                        <p style="color:#888; font-size:0.85rem; margin-bottom:25px;">Bachelor of Arts in Design (2020 - 2024)</p>
+
+                        <h4 style="color:#fff; margin-bottom:15px; font-size:1rem;">Patents (7 Total)</h4>
+                        <ul style="color:#aaa; font-size:0.9rem; line-height:1.8; padding-left:15px;">
+                            <li>"Li Xiang" Architectural Model - Appearance Patent (Aug 2025)</li>
+                            <li>"Horseshoe Mountain Residence" Model - Appearance Patent (Sep 2025)</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 style="color:#fff; margin-bottom:15px; font-size:1rem;">Honors & Leadership</h4>
+                        <ul style="color:#aaa; font-size:0.9rem; line-height:1.8; padding-left:15px; margin-bottom: 25px;">
+                            <li>President Scholarship, BJUT (2025)</li>
+                            <li>First-Class Graduate Scholarship, BJUT (2024, 2025)</li>
+                            <li>Outstanding Student Cadre & Merit Student, BJUT (2025)</li>
+                            <li>Design Branch Party Secretary & Class Monitor</li>
+                        </ul>
+
+                        <h4 style="color:#fff; margin-bottom:15px; font-size:1rem;">Contact</h4>
+                        <p style="color:#3a86ff; font-family:monospace; font-size:0.9rem; margin-bottom:10px;">Email: Yifengshi2002@gmail.com</p>
+                        <p style="color:#3a86ff; font-family:monospace; font-size:0.9rem;">Tel: +86-17703313015</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ... (此处保留之前的完整 Canvas 和 Audio 脚本) ...
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        let particleArray = [], backgroundParticles = [], adjustX = 0, adjustY = 0;
+        const mouse = { x: null, y: null, radius: 140 };
+
+        window.addEventListener('mousemove', (e) => { mouse.x = e.x; mouse.y = e.y; playChimeOnMove(e.x, e.y); });
+        window.addEventListener('mouseleave', () => { mouse.x = null; mouse.y = null; });
+
+        function setCanvasSize() {
+            canvas.width = Math.floor(window.innerWidth);
+            canvas.height = Math.floor(window.innerHeight);
+            adjustX = canvas.width / 2;
+            adjustY = canvas.height / 2;
+        }
+
+        let audioCtx = null;
+        let lastChimeTime = 0;
+        const scale = [261.6, 293.6, 329.6, 392.0, 440.0, 523.2, 587.3, 659.2, 783.9, 880.0, 1046.5]; 
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playChimeOnMove(mouseX, mouseY) {
+            if (!audioCtx || audioCtx.state !== 'running') return; 
+            const now = audioCtx.currentTime;
+            if (now - lastChimeTime < 0.15) return; 
+            let distFromCenter = Math.abs(mouseX - adjustX) + Math.abs(mouseY - adjustY);
+            if (distFromCenter < 700) { 
+                lastChimeTime = now;
+                const freq = scale[Math.floor(Math.random() * scale.length)];
+                const osc = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                osc.type = 'sine'; 
+                osc.frequency.value = freq;
+                gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.05, audioCtx.currentTime + 0.05); 
+                gainNode.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 2.5); 
+                osc.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 2.5);
+            }
+        }
+
+        function drawText() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'white';
+            const fontSize = Math.min(canvas.width * 0.26, 600);
+            ctx.font = `bold ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`; 
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('YFSHI', adjustX, adjustY); 
+        }
+
+        class Particle {
+            constructor(x, y) {
+                this.x = x + (Math.random() * 2 - 1); 
+                this.y = y + (Math.random() * 2 - 1);
+                this.size = 2.4; this.baseX = x; this.baseY = y;
+                this.mass = (Math.random() * 0.02) + 0.01; 
+                const rand = Math.random();
+                if (rand < 0.6) this.color = '#e2e2e2';       
+                else if (rand < 0.8) this.color = '#888888'; 
+                else if (rand < 0.95) this.color = '#ffffff';
+                else this.color = '#3a86ff';                 
+            }
+            draw() { ctx.fillStyle = this.color; ctx.fillRect(this.x, this.y, this.size, this.size); }
+            update() {
+                if (mouse.x != null) {
+                    let dx = mouse.x - this.x, dy = mouse.y - this.y;
+                    let distance = Math.sqrt(dx * dx + dy * dy);
+                    if (distance < mouse.radius) {
+                        let force = (mouse.radius - distance) / mouse.radius;
+                        this.x -= (dx / distance) * force * 3; 
+                        this.y -= (dy / distance) * force * 3;
+                    }
+                }
+                if (this.x !== this.baseX) this.x += (this.baseX - this.x) * this.mass;
+                if (this.y !== this.baseY) this.y += (this.baseY - this.y) * this.mass;
+            }
+        }
+
+        class BackgroundParticle {
+            constructor() {
+                this.x = Math.random() * canvas.width; this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 1.5;
+                this.speedX = Math.random() * 0.2 - 0.1; this.speedY = Math.random() * 0.2 - 0.1;
+                this.opacity = Math.random() * 0.5;
+            }
+            update() {
+                this.x += this.speedX; this.y += this.speedY;
+                if (this.x > canvas.width) this.x = 0; if (this.x < 0) this.x = canvas.width;
+                if (this.y > canvas.height) this.y = 0; if (this.y < 0) this.y = canvas.height;
+            }
+            draw() {
+                ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+                ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+
+        function init() {
+            particleArray = []; backgroundParticles = [];
+            setCanvasSize(); drawText();
+            const textCoordinates = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            for (let y = 0; y < textCoordinates.height; y += 6) {
+                for (let x = 0; x < textCoordinates.width; x += 6) {
+                    if (textCoordinates.data[(y * 4 * textCoordinates.width) + (x * 4) + 3] > 128) {
+                        particleArray.push(new Particle(x, y));
+                    }
+                }
+            }
+            for (let i = 0; i < 70; i++) backgroundParticles.push(new BackgroundParticle());
+        }
+
+        function animate() {
+            ctx.fillStyle = 'rgba(3, 3, 3, 0.2)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            backgroundParticles.forEach(bp => { bp.update(); bp.draw(); });
+            for (let i = 0; i < particleArray.length; i++) {
+                particleArray[i].update(); particleArray[i].draw();
+            }
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', () => { clearTimeout(window.resizeTimer); window.resizeTimer = setTimeout(init, 200); });
+        window.addEventListener('click', () => { initAudio(); }, { once: true });
+
+        // ==========================================
+        // SPA 页面路由控制逻辑
+        // ==========================================
+        const navLinks = document.querySelectorAll('nav a');
+        const sections = document.querySelectorAll('.section-content');
+        const canvasContainer = document.getElementById('canvas-container');
+        const contentViewport = document.getElementById('content-viewport');
+
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                const targetId = e.target.getAttribute('data-target');
+                
+                // 更新导航高亮
+                navLinks.forEach(n => n.classList.remove('active'));
+                e.target.classList.add('active');
+
+                if(targetId === 'home') {
+                    // 返回首页：隐藏内容，显示粒子
+                    contentViewport.style.opacity = '0';
+                    contentViewport.style.pointerEvents = 'none';
+                    canvasContainer.style.opacity = '1';
+                    
+                    setTimeout(() => {
+                        sections.forEach(sec => sec.classList.remove('active'));
+                    }, 600); // 等待淡出动画结束
+                } else {
+                    // 进入子页面：调暗粒子背景，显示对应内容卡片
+                    canvasContainer.style.opacity = '0.15'; // 保留一层极度幽暗的粒子背景，而不是全黑
+                    contentViewport.style.opacity = '1';
+                    contentViewport.style.pointerEvents = 'auto';
+
+                    sections.forEach(sec => {
+                        if(sec.id === targetId) {
+                            sec.classList.add('active');
+                        } else {
+                            sec.classList.remove('active');
+                        }
+                    });
+                }
+            });
+        });
+
+        window.onload = () => {
+            if (document.fonts) { document.fonts.ready.then(() => { init(); animate(); }); } 
+            else { init(); animate(); }
+        };
+
+    </script>
+</body>
+</html>
